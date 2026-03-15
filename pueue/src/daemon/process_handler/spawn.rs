@@ -27,6 +27,7 @@ pub fn spawn_new(settings: &Settings, state: &mut LockedState) {
 /// Precondition for a task to be started:
 /// - is in Queued state
 /// - There are free slots in the task's group
+/// - The task's job slots won't exceed the global `max_jobs` limit (if set)
 /// - The group is running
 /// - has all its dependencies in `Done` state
 ///
@@ -73,6 +74,16 @@ pub fn get_next_task_id(state: &LockedState) -> Option<usize> {
                             &task.group
                         );
                         return false
+                    }
+                };
+
+                // Ensure the task's job slots won't exceed the global max_jobs limit.
+                match state.max_jobs {
+                    Some(0) | None => {},
+                    Some(n) => {
+                        if state.total_running_jobs() + task.jobs.unwrap_or(1) > n {
+                            return false;
+                        }
                     }
                 };
 

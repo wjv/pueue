@@ -29,6 +29,7 @@ pub async fn add_task(
     dependencies: Vec<usize>,
     priority: Option<i32>,
     label: Option<String>,
+    jobs: Option<usize>,
     print_task_id: bool,
     follow: bool,
 ) -> Result<()> {
@@ -66,6 +67,7 @@ pub async fn add_task(
         dependencies,
         priority,
         label,
+        jobs,
     });
     client.send_request(message).await?;
 

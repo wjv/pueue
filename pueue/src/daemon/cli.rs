@@ -29,6 +29,14 @@ pub struct CliArguments {
     #[arg(short, long)]
     pub profile: Option<String>,
 
+    /// Maximum number of job slots across all running tasks.
+    ///
+    /// When set, the daemon will only start a queued task if its required job slots
+    /// (see `pueue add --jobs`) won't exceed this global limit.
+    /// A value of 0 disables the limit.
+    #[arg(short = 'j', long = "jobs")]
+    pub max_jobs: Option<usize>,
+
     #[cfg(target_os = "windows")]
     #[command(subcommand)]
     pub service: Option<ServiceSubcommandEntry>,

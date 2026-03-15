@@ -101,6 +101,9 @@ pub struct AddRequest {
     pub dependencies: Vec<usize>,
     pub priority: Option<i32>,
     pub label: Option<String>,
+    /// How many job slots this task requires (used with daemon's `--jobs` limit).
+    #[serde(default)]
+    pub jobs: Option<usize>,
 }
 
 /// We use a custom `Debug` implementation for [AddRequest], as the `envs` field just has
@@ -120,6 +123,7 @@ impl std::fmt::Debug for AddRequest {
             .field("enqueue_at", &self.enqueue_at)
             .field("dependencies", &self.dependencies)
             .field("label", &self.label)
+            .field("jobs", &self.jobs)
             .finish()
     }
 }
@@ -173,6 +177,9 @@ pub struct TaskToRestart {
     pub label: Option<String>,
     /// Restart the task with an updated priority.
     pub priority: i32,
+    /// Restart the task with an updated job slot count.
+    #[serde(default)]
+    pub jobs: Option<usize>,
 }
 
 #[derive(PartialEq, Eq, Clone, Debug, Deserialize, Serialize)]

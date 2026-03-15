@@ -158,7 +158,7 @@ mod fixtures {
             std::fs::create_dir(task_log_dir).expect("Failed to create test task log dir");
         }
 
-        let state = InternalState::new();
+        let state = InternalState::new(None);
         (Arc::new(Mutex::new(state)), settings, tempdir)
     }
 
@@ -190,6 +190,7 @@ mod fixtures {
             status,
             Vec::new(),
             0,
+            None,
             None,
         )
     }

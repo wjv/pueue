@@ -65,6 +65,9 @@ pub struct Task {
     pub dependencies: Vec<usize>,
     pub priority: i32,
     pub label: Option<String>,
+    /// How many job slots this task requires (used with daemon's `--jobs` limit).
+    #[serde(default)]
+    pub jobs: Option<usize>,
     pub status: TaskStatus,
 }
 
@@ -79,6 +82,7 @@ impl Task {
         dependencies: Vec<usize>,
         priority: i32,
         label: Option<String>,
+        jobs: Option<usize>,
     ) -> Task {
         Task {
             id: 0,
@@ -91,6 +95,7 @@ impl Task {
             dependencies,
             priority,
             label,
+            jobs,
             status: starting_status.clone(),
         }
     }
@@ -166,6 +171,7 @@ impl std::fmt::Debug for Task {
             .field("group", &self.group)
             .field("dependencies", &self.dependencies)
             .field("label", &self.label)
+            .field("jobs", &self.jobs)
             .field("status", &self.status)
             .field("priority", &self.priority)
             .finish()

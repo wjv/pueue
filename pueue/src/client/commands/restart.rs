@@ -135,6 +135,7 @@ pub async fn restart(
                 path: task.path,
                 label: task.label,
                 priority: task.priority,
+                jobs: task.jobs,
             });
 
             continue;
@@ -154,6 +155,7 @@ pub async fn restart(
             dependencies: Vec::new(),
             priority: Some(task.priority),
             label: task.label,
+            jobs: task.jobs,
         };
 
         // Send the cloned task to the daemon and abort on any failure messages.

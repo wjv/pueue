@@ -75,4 +75,5 @@ fn restart(state: &mut LockedState, to_restart: TaskToRestart, stashed: bool, se
     task.path = to_restart.path;
     task.label = to_restart.label.clone();
     task.priority = to_restart.priority;
+    task.jobs = to_restart.jobs;
 }

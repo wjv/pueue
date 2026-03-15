@@ -33,7 +33,7 @@ fn test_restore_from_old_state() -> Result<()> {
     debug!("{settings:#?}");
 
     let state =
-        InternalState::restore_state(&settings).context("Failed to restore state in test")?;
+        InternalState::restore_state(&settings, None).context("Failed to restore state in test")?;
 
     assert!(state.is_some());
 

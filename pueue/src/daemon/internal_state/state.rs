@@ -63,6 +63,11 @@ pub struct InternalState {
     /// These are the currently running callbacks. They're usually very short-lived.
     #[serde(default, skip)]
     pub callbacks: Vec<Child>,
+
+    /// Maximum number of job slots across all running tasks.
+    /// Set via the daemon's `--jobs` CLI flag; not persisted to disk.
+    #[serde(default, skip)]
+    pub max_jobs: Option<usize>,
 }
 
 // Implement a custom Clone, as the child processes don't implement Clone.
@@ -71,6 +76,7 @@ impl Clone for InternalState {
         InternalState {
             inner: self.inner.clone(),
             shutdown: self.shutdown.clone(),
+            max_jobs: self.max_jobs,
             ..Default::default()
         }
     }
@@ -85,15 +91,29 @@ impl PartialEq for InternalState {
 }
 
 impl InternalState {
-    /// Create a new default state.
-    pub fn new() -> InternalState {
-        let mut state = InternalState::default();
+    /// Create a new default state with an optional global job slot limit.
+    pub fn new(max_jobs: Option<usize>) -> InternalState {
+        let mut state = InternalState {
+            max_jobs,
+            ..Default::default()
+        };
         state.create_group(PUEUE_DEFAULT_GROUP);
         state
     }
 
     pub fn tasks(&self) -> &BTreeMap<usize, Task> {
         &self.inner.tasks
+    }
+
+    /// Return the total number of job slots consumed by all currently running tasks.
+    ///
+    /// Each running task contributes its `jobs` value (defaulting to 1 if unset).
+    pub fn total_running_jobs(&self) -> usize {
+        self.tasks()
+            .values()
+            .filter(|t| t.is_running())
+            .map(|t| t.jobs.unwrap_or(1))
+            .sum()
     }
 
     pub fn tasks_mut(&mut self) -> &mut BTreeMap<usize, Task> {
@@ -286,7 +306,10 @@ impl InternalState {
     ///
     /// If the state cannot be deserialized, an empty default state will be used instead. \
     /// All groups with queued tasks will be automatically paused to prevent unwanted execution.
-    pub fn restore_state(settings: &Settings) -> Result<Option<InternalState>> {
+    pub fn restore_state(
+        settings: &Settings,
+        max_jobs: Option<usize>,
+    ) -> Result<Option<InternalState>> {
         let pueue_directory = settings.shared.pueue_directory();
         let mut path = pueue_directory.join("state.json");
 
@@ -318,6 +341,7 @@ impl InternalState {
 
         let mut state = InternalState {
             inner: state,
+            max_jobs,
             ..Default::default()
         };
 

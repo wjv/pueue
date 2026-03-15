@@ -170,6 +170,7 @@ pub async fn handle_command(
             dependencies,
             priority,
             label,
+            jobs,
             print_task_id,
             follow,
         } => {
@@ -187,6 +188,7 @@ pub async fn handle_command(
                 dependencies,
                 priority,
                 label,
+                jobs,
                 print_task_id,
                 follow,
             )

@@ -87,6 +87,13 @@ pub enum SubCommand {
         #[arg(short, long)]
         label: Option<String>,
 
+        /// Number of job slots this task requires (used with daemon's `--jobs` limit).
+        ///
+        /// Defaults to 1 if not specified. Only relevant when the daemon is started
+        /// with `--jobs` to set a global slot limit.
+        #[arg(short, long)]
+        jobs: Option<usize>,
+
         /// Only return the task id instead of a text.
         ///
         /// This is useful when working with dependencies in scripts.

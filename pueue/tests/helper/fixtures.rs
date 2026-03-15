@@ -89,7 +89,7 @@ pub async fn daemon_with_settings(settings: Settings, tempdir: TempDir) -> Resul
 
 /// Internal helper function, which wraps the daemon main logic inside tokio and prints any errors.
 async fn run_and_handle_error(pueue_dir: PathBuf, test: bool) -> Result<()> {
-    if let Err(err) = run(Some(pueue_dir.join("pueue.yml")), None, test).await {
+    if let Err(err) = run(Some(pueue_dir.join("pueue.yml")), None, None, test).await {
         let mut stdout = io::stdout();
         stdout
             .write_all(format!("Entcountered error: {err:?}").as_bytes())

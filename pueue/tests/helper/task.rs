@@ -23,6 +23,7 @@ pub fn create_add_message<C: ToString>(shared: &Shared, command: C) -> AddReques
         dependencies: Vec::new(),
         priority: None,
         label: None,
+        jobs: None,
     }
 }
 

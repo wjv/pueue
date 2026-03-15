@@ -13,7 +13,7 @@ fn save_compressed_state() {
     settings.shared.pueue_directory = Some(dir.path().to_owned());
     settings.daemon.compress_state_file = true;
 
-    let mut state = InternalState::new();
+    let mut state = InternalState::new(None);
 
     for _ in 0..400 {
         let task = Task::new(
@@ -26,6 +26,7 @@ fn save_compressed_state() {
             },
             Vec::new(),
             0,
+            None,
             None,
         );
 

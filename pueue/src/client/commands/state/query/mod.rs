@@ -231,6 +231,7 @@ mod test {
             Vec::new(),
             0,
             None,
+            None,
         )
     }
 

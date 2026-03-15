@@ -20,6 +20,9 @@ pub struct EditableTask {
     pub path: PathBuf,
     pub label: Option<String>,
     pub priority: i32,
+    /// How many job slots this task requires (used with daemon's `--jobs` limit).
+    #[serde(default)]
+    pub jobs: Option<usize>,
 }
 
 impl From<&Task> for EditableTask {
@@ -31,6 +34,7 @@ impl From<&Task> for EditableTask {
             path: task.path.clone(),
             label: task.label.clone(),
             priority: task.priority,
+            jobs: task.jobs,
         }
     }
 }
@@ -42,5 +46,6 @@ impl EditableTask {
         task.path = self.path;
         task.label = self.label;
         task.priority = self.priority;
+        task.jobs = self.jobs;
     }
 }

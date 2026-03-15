@@ -38,7 +38,12 @@ pub mod task_handler;
 /// There are some global operations that crash during tests, such as the ctlc handler.
 /// This is due to the fact, that tests in the same file are executed in multiple threads.
 /// Since the threads own the same global space, this would crash.
-pub async fn run(config_path: Option<PathBuf>, profile: Option<String>, test: bool) -> Result<()> {
+pub async fn run(
+    config_path: Option<PathBuf>,
+    profile: Option<String>,
+    max_jobs: Option<usize>,
+    test: bool,
+) -> Result<()> {
     // Try to read settings from the configuration file.
     let (mut settings, config_found) =
         Settings::read(&config_path).context("Error while reading configuration.")?;
@@ -66,13 +71,13 @@ pub async fn run(config_path: Option<PathBuf>, profile: Option<String>, test: bo
     // Restore the previous state and save any changes that might have happened during this
     // process. If no previous state exists, just create a new one.
     // Create a new empty state if any errors occur, but print the error message.
-    let state = match InternalState::restore_state(&settings) {
+    let state = match InternalState::restore_state(&settings, max_jobs) {
         Ok(Some(state)) => state,
-        Ok(None) => InternalState::new(),
+        Ok(None) => InternalState::new(max_jobs),
         Err(error) => {
             warn!("Failed to restore previous state:\n {error:?}");
             warn!("Using clean state instead.");
-            InternalState::new()
+            InternalState::new(max_jobs)
         }
     };
 

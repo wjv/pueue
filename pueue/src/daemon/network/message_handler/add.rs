@@ -45,6 +45,7 @@ pub fn add_task(settings: &Settings, state: &SharedState, message: AddRequest) -
         message.dependencies,
         message.priority.unwrap_or(0),
         message.label,
+        message.jobs,
     );
 
     // Handle if the command is to be stashed and/or automatically enqueued later.

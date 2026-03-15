@@ -79,6 +79,7 @@ async fn test_restart_with_alias() -> Result<()> {
             path: task.path,
             label: task.label,
             priority: task.priority,
+            jobs: task.jobs,
         }],
         start_immediately: true,
         stashed: false,

@@ -66,7 +66,7 @@ async fn main() -> Result<()> {
         }
     }
 
-    run(opt.config, opt.profile, false).await
+    run(opt.config, opt.profile, opt.max_jobs, false).await
 }
 
 /// This is a simple and cheap custom fork method.
@@ -82,6 +82,11 @@ fn fork_daemon(opt: &CliArguments) -> Result<()> {
     if let Some(profile) = &opt.profile {
         arguments.push("--profile".to_string());
         arguments.push(profile.clone());
+    }
+
+    if let Some(max_jobs) = opt.max_jobs {
+        arguments.push("--jobs".to_string());
+        arguments.push(max_jobs.to_string());
     }
 
     if opt.verbose > 0 {
