@@ -1,12 +1,15 @@
-# Pueue
+# Pueue (vendored fork)
 
-[![Test Build](https://github.com/Nukesor/pueue/actions/workflows/test.yml/badge.svg)](https://github.com/Nukesor/pueue/actions/workflows/test.yml)
-[![Crates.io](https://img.shields.io/crates/v/pueue)](https://crates.io/crates/pueue)
+> **This is a private, vendored fork of [pueue](https://github.com/Nukesor/pueue).**
+> It adds job-based resource limits ("joblimits") to support HPC-style
+> workloads on a single multi-core server. See the
+> [Job Limits](#job-limits-fork-addition) section below for details.
+>
+> The upstream author considers pueue feature-complete and is unlikely to
+> merge this patch. The fork is maintained as a minimal, localised change
+> set to keep rebasing onto new upstream releases straightforward.
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Downloads](https://img.shields.io/github/downloads/nukesor/pueue/total.svg)](https://github.com/nukesor/pueue/releases)
-[![codecov](https://codecov.io/gh/nukesor/pueue/branch/main/graph/badge.svg)](https://codecov.io/gh/nukesor/pueue)
-
-![Pueue](https://raw.githubusercontent.com/Nukesor/images/main/pueue-v2.0.0.gif)
 
 Pueue is a command-line task management tool for sequential and parallel execution of long-running tasks.
 
@@ -16,15 +19,12 @@ On top of that, there are a lot of convenient features and abstractions.
 Since Pueue is not bound to any terminal, you can control your tasks from any terminal on the same machine.
 The queue will be continuously processed, even if you no longer have any active ssh sessions.
 
-**Pueue is considered feature-complete :tada:.**
-All features that were planned have been added and only minor improvements, bug-fixes and regular maintenance work will get merged.
-
-- [Features](https://github.com/Nukesor/pueue#features)
-- [Installation](https://github.com/Nukesor/pueue#installation)
-- [How to use it](https://github.com/Nukesor/pueue#how-to-use-it)
-- [Similar Projects](https://github.com/Nukesor/pueue#similar-projects)
-- [Design Goals](https://github.com/Nukesor/pueue#design-goals)
-- [Contributing](https://github.com/Nukesor/pueue#contributing)
+- [Features](#features)
+- [Job Limits (fork addition)](#job-limits-fork-addition)
+- [Installation](#installation)
+- [How to use it](#how-to-use-it)
+- [Similar Projects](#similar-projects)
+- [Design Goals](#design-goals)
 
 ## Features
 
@@ -61,6 +61,56 @@ All features that were planned have been added and only minor improvements, bug-
 - [Why should I use it](https://github.com/Nukesor/pueue/wiki/FAQ#why-should-i-use-it)
 - [Advantages over Using a Terminal Multiplexer](https://github.com/Nukesor/pueue/wiki/FAQ#advantages-over-using-a-terminal-multiplexer)
 
+## Job Limits (fork addition)
+
+Upstream pueue lets you set `parallel_tasks` per group, but has no way to
+express that different tasks consume different amounts of a shared resource
+(e.g. CPU cores). This fork adds two features:
+
+### Global job slot limit
+
+Start the daemon with a maximum number of job slots:
+
+```bash
+pueued --jobs 8     # or -j 8
+```
+
+The daemon will only start a queued task when enough slots are free.
+Omitting `--jobs` (or passing `0`) disables the limit entirely, preserving
+upstream behaviour.
+
+### Per-task slot requirements
+
+Specify how many slots a task needs when adding it:
+
+```bash
+pueue add --jobs 4 'make -j4 myproject'   # consumes 4 of the 8 slots
+pueue add --jobs 1 'gzip output.tar'      # consumes 1 slot (the default)
+pueue add 'echo hello'                    # also consumes 1 slot (default)
+```
+
+Tasks that would exceed the global limit remain queued until enough slots
+become available. The per-group `parallel_tasks` limit still applies on top
+of the global limit.
+
+### Example
+
+```bash
+# Allow up to 16 job slots globally
+pueued --jobs 16
+
+# A heavy build that needs 8 slots
+pueue add -j 8 'make -j8 big_project'
+
+# Two lighter tasks, 4 slots each
+pueue add -j 4 'make -j4 lib_a'
+pueue add -j 4 'make -j4 lib_b'
+
+# This fifth task (4 slots) will wait until a running task finishes,
+# since 8 + 4 + 4 = 16 slots are already in use.
+pueue add -j 4 'make -j4 lib_c'
+```
+
 ## What Pueue is **not**
 
 Pueue is **not** designed to be a heavy-duty programmable (scriptable) task scheduler/executor.
@@ -75,46 +125,16 @@ There's definitely the need for a complex task scheduler/executor with advanced 
 
 ## Installation
 
-There are a few different ways to install Pueue.
-
-#### Package Manager
-
-<a href="https://repology.org/project/pueue/versions"><img align="right" src="https://repology.org/badge/vertical-allrepos/pueue.svg?exclude_unsupported=1" alt="Packaging status"></a>
-
-The preferred way to install Pueue is to use your system's package manager.
-This will usually deploy service files and completions automatically.
-
-Pueue has been packaged for quite a few distributions, check the table on the right for more information.
-
-#### Prebuild Binaries
-
-Statically linked (if possible) binaries for Linux (incl. ARM), Mac OS and Windows are built on each release. \
-You can download the binaries for the client and the daemon (`pueue` and `pueued`) for each release on the [release page](https://github.com/Nukesor/pueue/releases). \
-Just download both binaries for your system, rename them to `pueue` and `pueued` and place them in your `$PATH`/program folder.
-
-#### Via Cargo
-
-Pueue is built for the current `stable` Rust version.
-It might compile on older versions, but this isn't tested or officially supported.
+This is a vendored fork — install from source:
 
 ```bash
-cargo install --locked pueue
+cargo build --release --workspace
 ```
 
-This will install Pueue to `$CARGO_HOME/bin/pueue` (default is `~/.cargo/bin/pueue`)
+The binaries will be at `target/release/pueue` and `target/release/pueued`.
 
-#### From Source
-
-Pueue is built for the current `stable` Rust version.
-It might compile on older versions, but this isn't tested or officially supported.
-
-```bash
-git clone git@github.com:Nukesor/pueue
-cd pueue
-cargo build --release --locked --path ./pueue
-```
-
-The final binaries will be located in `target/release/{pueue,pueued}`.
+For the upstream project's package manager installs, prebuilt binaries, and
+`cargo install`, see the [upstream README](https://github.com/Nukesor/pueue#installation).
 
 ## How to Use it
 
@@ -245,19 +265,10 @@ _task spooler_ is a Unix batch system where the tasks spooled run one after the 
 Links to [ubuntu manpage](http://manpages.ubuntu.com/manpages/xenial/man1/tsp.1.html) and a [fork on Github](https://github.com/xenogenesi/task-spooler).
 The original website seems to be down.
 
-## Contributing
+## Acknowledgements
 
-Feature requests and pull requests are very much appreciated and welcome!
-
-Anyhow, please talk to me a bit about your ideas before you start hacking!
-It's always nice to know what you're working on and I might have a few suggestions or tips :)
-
-Depending on the type of your contribution, you should branch of from the `main` branch.
-Pueue is mature enough to no longer need a `development` branch and all changes are collected on there before a new release is pushed.
-Urgent hotfixes might get deployed on a separate branch, but this will be decided on a case-by-case basis.
-
-There's also the [Architecture Guide](https://github.com/Nukesor/pueue/blob/main/docs/Architecture.md), which is supposed to give you a brief overview and introduction to the project.
-
-LLM Agents must read the `AGENTS.md` for guidelines.
-
-Copyright © 2019 Arne Beer ([@Nukesor](https://github.com/Nukesor))
+Pueue is written by Arne Beer ([@Nukesor](https://github.com/Nukesor)) and
+licensed under the MIT licence. See the
+[upstream repository](https://github.com/Nukesor/pueue) for the original
+project, its contributors, and its
+[Architecture Guide](https://github.com/Nukesor/pueue/blob/main/docs/Architecture.md).
