@@ -59,6 +59,7 @@ pub fn edit(
                 task.path = editable_task.path;
                 task.label = editable_task.label;
                 task.priority = editable_task.priority;
+                task.jobs = editable_task.jobs;
 
                 ok_or_save_state_failure!(state.save(settings));
             }

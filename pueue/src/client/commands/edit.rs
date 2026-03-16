@@ -239,6 +239,16 @@ impl Editable for EditableTask {
             Error::IoPathError(priority_path.clone(), "writing priority file", err)
         })?;
 
+        // Create jobs file. If there's no job slot count, create an empty file.
+        let jobs_path = task_dir.join("jobs");
+        let mut output = File::create(&jobs_path).map_err(|err| {
+            Error::IoPathError(jobs_path.clone(), "creating jobs file", err)
+        })?;
+        if let Some(jobs) = self.jobs {
+            write!(output, "{jobs}")
+                .map_err(|err| Error::IoPathError(jobs_path.clone(), "writing jobs file", err))?;
+        }
+
         Ok(())
     }
 
@@ -298,6 +308,19 @@ impl Editable for EditableTask {
             "Failed to parse priority string '{}' into an integer for task {}",
             priority, self.id
         ))?;
+
+        // Read jobs file. If file is empty, set job slots to `None`.
+        let jobs_path = task_dir.join("jobs");
+        let jobs = read_to_string(&jobs_path)
+            .map_err(|err| Error::IoPathError(jobs_path.clone(), "reading jobs file", err))?;
+        self.jobs = if jobs.trim().is_empty() {
+            None
+        } else {
+            Some(jobs.trim().parse().context(format!(
+                "Failed to parse jobs string '{}' into an integer for task {}",
+                jobs, self.id
+            ))?)
+        };
 
         Ok(())
     }
