@@ -28,6 +28,7 @@ pub struct TableBuilder<'a> {
     enqueue_at: bool,
     dependencies: bool,
     label: bool,
+    jobs: bool,
     command: bool,
     path: bool,
     start: bool,
@@ -46,6 +47,7 @@ impl<'a> TableBuilder<'a> {
             enqueue_at: false,
             dependencies: false,
             label: false,
+            jobs: false,
             command: true,
             path: true,
             start: true,
@@ -105,6 +107,11 @@ impl<'a> TableBuilder<'a> {
         if tasks.iter().any(|task| task.label.is_some()) {
             self.label = true;
         }
+
+        // Check whether there are any tasks with a non-default job slot count.
+        if tasks.iter().any(|task| task.jobs.is_some()) {
+            self.jobs = true;
+        }
     }
 
     /// Take a list of given [pest] rules from our `crate::client::query::column_selection::apply`
@@ -122,6 +129,7 @@ impl<'a> TableBuilder<'a> {
         self.enqueue_at = false;
         self.dependencies = false;
         self.label = false;
+        self.jobs = false;
         self.command = false;
         self.path = false;
         self.start = false;
@@ -138,6 +146,7 @@ impl<'a> TableBuilder<'a> {
                 Rule::column_enqueue_at => self.enqueue_at = true,
                 Rule::column_dependencies => self.dependencies = true,
                 Rule::column_label => self.label = true,
+                Rule::column_jobs => self.jobs = true,
                 Rule::column_command => self.command = true,
                 Rule::column_path => self.path = true,
                 Rule::column_start => self.start = true,
@@ -169,6 +178,9 @@ impl<'a> TableBuilder<'a> {
         }
         if self.label {
             header.push(Cell::new("Label"));
+        }
+        if self.jobs {
+            header.push(Cell::new("Jobs"));
         }
         if self.command {
             header.push(Cell::new("Command"));
@@ -257,6 +269,12 @@ impl<'a> TableBuilder<'a> {
 
             if self.label {
                 row.add_cell(Cell::new(task.label.as_deref().unwrap_or_default()));
+            }
+
+            if self.jobs {
+                row.add_cell(Cell::new(
+                    task.jobs.map(|j| j.to_string()).unwrap_or_default(),
+                ));
             }
 
             // Add command and path.

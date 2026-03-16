@@ -90,6 +90,7 @@ impl QueryResult {
 
                 rank_status(task1).cmp(&rank_status(task2))
             }
+            Rule::column_jobs => task1.jobs.cmp(&task2.jobs),
             Rule::column_label => task1.label.cmp(&task2.label),
             Rule::column_command => task1.command.cmp(&task2.command),
             Rule::column_path => task1.path.cmp(&task2.path),

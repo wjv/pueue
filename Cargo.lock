@@ -1732,7 +1732,7 @@ dependencies = [
 
 [[package]]
 name = "pueue"
-version = "4.0.4-eva.0"
+version = "4.0.4-eva.1"
 dependencies = [
  "assert_cmd",
  "assert_matches",
