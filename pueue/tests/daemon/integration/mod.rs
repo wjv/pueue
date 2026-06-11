@@ -6,6 +6,7 @@ mod dependencies;
 mod edit;
 mod environment_variables;
 mod group;
+mod jobslots;
 mod kill;
 mod log;
 mod parallel_tasks;

@@ -241,9 +241,8 @@ impl Editable for EditableTask {
 
         // Create jobs file. If there's no job slot count, create an empty file.
         let jobs_path = task_dir.join("jobs");
-        let mut output = File::create(&jobs_path).map_err(|err| {
-            Error::IoPathError(jobs_path.clone(), "creating jobs file", err)
-        })?;
+        let mut output = File::create(&jobs_path)
+            .map_err(|err| Error::IoPathError(jobs_path.clone(), "creating jobs file", err))?;
         if let Some(jobs) = self.jobs {
             write!(output, "{jobs}")
                 .map_err(|err| Error::IoPathError(jobs_path.clone(), "writing jobs file", err))?;

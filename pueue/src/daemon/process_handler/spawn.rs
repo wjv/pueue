@@ -58,8 +58,25 @@ pub fn get_next_task_id(state: &LockedState) -> Option<usize> {
                     return false;
                 }
 
+                // Ensure the task's job slots won't exceed the global max_jobs limit.
+                //
+                // This budget check applies to *all* groups, including unlimited ones
+                // (`parallel_tasks == 0`), so it has to run *before* the unlimited-group
+                // early-return below. Otherwise a task in an unlimited group would be
+                // declared startable without the global jobslot budget ever being
+                // consulted, defeating the limit for exactly the "no per-group cap, bound
+                // me only by the global budget" configuration.
+                match state.max_jobs {
+                    Some(0) | None => {},
+                    Some(n) => {
+                        if state.total_running_jobs() + task.jobs.unwrap_or(1) > n {
+                            return false;
+                        }
+                    }
+                };
+
                 // If parallel tasks are set to `0`, this means an unlimited amount of tasks may
-                // run at any given time.
+                // run at any given time (subject only to the global jobslot budget above).
                 if group.parallel_tasks == 0 {
                     return true;
                 }
@@ -74,16 +91,6 @@ pub fn get_next_task_id(state: &LockedState) -> Option<usize> {
                             &task.group
                         );
                         return false
-                    }
-                };
-
-                // Ensure the task's job slots won't exceed the global max_jobs limit.
-                match state.max_jobs {
-                    Some(0) | None => {},
-                    Some(n) => {
-                        if state.total_running_jobs() + task.jobs.unwrap_or(1) > n {
-                            return false;
-                        }
                     }
                 };
 

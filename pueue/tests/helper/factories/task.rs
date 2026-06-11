@@ -61,6 +61,22 @@ pub async fn add_task_to_group<C: ToString, G: ToString>(
         .context("Failed to to add task to group.")
 }
 
+/// Adds a task to a specific group with an explicit jobslot requirement (`pueue add --jobs N`).
+pub async fn add_task_to_group_with_jobs<C: ToString, G: ToString>(
+    shared: &Shared,
+    command: C,
+    group: G,
+    jobs: usize,
+) -> Result<Response> {
+    let mut message = create_add_message(shared, command);
+    message.group = group.to_string();
+    message.jobs = Some(jobs);
+
+    send_request(shared, message)
+        .await
+        .context("Failed to to add task with jobs to group.")
+}
+
 /// Mini wrapper around add_task, which creates a task that echos PUEUE's worker environment
 /// variables to `stdout`.
 pub async fn add_env_task(shared: &Shared, command: &str) -> Result<Response> {

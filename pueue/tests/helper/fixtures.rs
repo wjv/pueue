@@ -48,9 +48,26 @@ pub async fn daemon() -> Result<PueueDaemon> {
     daemon_with_settings(settings, tempdir).await
 }
 
+/// Like [daemon], but starts the daemon with a global `max_jobs` jobslot budget set
+/// (as `pueued --jobs N` would). Used by the jobslot-budget tests.
+pub async fn daemon_with_max_jobs(max_jobs: usize) -> Result<PueueDaemon> {
+    let (settings, tempdir) = daemon_base_setup()?;
+    daemon_with_settings_and_max_jobs(settings, tempdir, Some(max_jobs)).await
+}
+
 /// A helper function which takes a Pueue config, a temporary directory and spawns
 /// a daemon into the async tokio runtime.
 pub async fn daemon_with_settings(settings: Settings, tempdir: TempDir) -> Result<PueueDaemon> {
+    daemon_with_settings_and_max_jobs(settings, tempdir, None).await
+}
+
+/// The core daemon boot logic, parameterised by an optional global `max_jobs` budget.
+/// [daemon_with_settings] and [daemon_with_max_jobs] are thin wrappers around this.
+pub async fn daemon_with_settings_and_max_jobs(
+    settings: Settings,
+    tempdir: TempDir,
+    max_jobs: Option<usize>,
+) -> Result<PueueDaemon> {
     // Uncomment the next line to get some daemon logging.
     // Ignore any logger initialization errors, as multiple loggers will be initialized.
     // let _ =
@@ -60,7 +77,7 @@ pub async fn daemon_with_settings(settings: Settings, tempdir: TempDir) -> Resul
     let pueue_dir = tempdir.path();
     let path = pueue_dir.to_path_buf();
     // Start/spin off the daemon and get its PID
-    let join_handle = tokio::spawn(run_and_handle_error(path, true));
+    let join_handle = tokio::spawn(run_and_handle_error(path, max_jobs, true));
     let pid = get_pid(&settings.shared.pid_path()).await?;
 
     let sleep = 50;
@@ -88,8 +105,12 @@ pub async fn daemon_with_settings(settings: Settings, tempdir: TempDir) -> Resul
 }
 
 /// Internal helper function, which wraps the daemon main logic inside tokio and prints any errors.
-async fn run_and_handle_error(pueue_dir: PathBuf, test: bool) -> Result<()> {
-    if let Err(err) = run(Some(pueue_dir.join("pueue.yml")), None, None, test).await {
+async fn run_and_handle_error(
+    pueue_dir: PathBuf,
+    max_jobs: Option<usize>,
+    test: bool,
+) -> Result<()> {
+    if let Err(err) = run(Some(pueue_dir.join("pueue.yml")), None, max_jobs, test).await {
         let mut stdout = io::stdout();
         stdout
             .write_all(format!("Entcountered error: {err:?}").as_bytes())
